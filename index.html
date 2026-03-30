@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>密碼產生器</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --border: #d8d8e0;
+      --text: #1c1c1e;
+      --text-muted: #6e6e80;
+      --accent: #5e50e8;
+      --accent-light: #eeecfd;
+      --accent-text: #3d31c4;
+      --success: #1db87a;
+      --success-bg: #edfaf4;
+      --success-border: #a0e8cc;
+      --slider-bg: #d0d0dc;
+      --thumb-border: #f5f5f7;
+      --copy-icon-bg: #ebebf2;
+      --copied-overlay: rgba(237, 250, 244, 0.9);
+      --dot-off: #d0d0dc;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f0f13;
+        --surface: #1a1a28;
+        --border: #2a2a3e;
+        --text: #e8e8f0;
+        --text-muted: #8080a0;
+        --accent: #6c63ff;
+        --accent-light: #1e1b3a;
+        --accent-text: #c0b8ff;
+        --success: #3ecf8e;
+        --success-bg: #12241e;
+        --success-border: #3ecf8e;
+        --slider-bg: #2a2a3e;
+        --thumb-border: #0f0f13;
+        --copy-icon-bg: #2a2a3e;
+        --copied-overlay: rgba(18, 36, 30, 0.85);
+        --dot-off: #2a2a3e;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 20px 20px 0;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .controls {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .options-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 8px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .toggle-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-light);
+      color: var(--accent-text);
+    }
+
+    .length-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .length-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      min-width: 48px;
+    }
+
+    .length-value {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--accent-text);
+      min-width: 28px;
+      text-align: right;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--slider-bg);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: 3px solid var(--thumb-border);
+      box-shadow: 0 0 0 1.5px var(--accent);
+    }
+
+    .passwords-list {
+      flex: 1;
+      padding: 0 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .password-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      position: relative;
+      overflow: hidden;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .password-card:active {
+      transform: scale(0.98);
+      border-color: var(--accent);
+      background: var(--accent-light);
+    }
+
+    .password-card.copied {
+      border-color: var(--success-border);
+      background: var(--success-bg);
+    }
+
+    .password-text {
+      flex: 1;
+      font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      word-break: break-all;
+      line-height: 1.5;
+    }
+
+    .copy-icon {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--copy-icon-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .password-card.copied .copy-icon {
+      background: var(--success-bg);
+    }
+
+    .copy-icon svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .copied-badge {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--copied-overlay);
+      border-radius: 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--success);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .password-card.copied .copied-badge {
+      opacity: 1;
+    }
+
+    .regen-btn {
+      margin: 0 16px 24px;
+      padding: 16px;
+      background: var(--accent);
+      border: none;
+      border-radius: 14px;
+      color: white;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      letter-spacing: 0.02em;
+    }
+
+    .regen-btn:active {
+      transform: scale(0.97);
+      opacity: 0.85;
+    }
+
+    .strength-dots {
+      display: flex;
+      gap: 3px;
+      margin-top: 6px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--dot-off);
+    }
+
+    .dot.on {
+      background: var(--accent);
+    }
+
+    .dot.on.high {
+      background: var(--success);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>密碼產生器</h1>
+  </header>
+
+  <div class="controls">
+    <div class="options-row">
+      <button class="toggle-btn active" id="opt-upper" onclick="toggleOpt('upper')">大寫 A-Z</button>
+      <button class="toggle-btn active" id="opt-lower" onclick="toggleOpt('lower')">小寫 a-z</button>
+      <button class="toggle-btn active" id="opt-digits" onclick="toggleOpt('digits')">數字 0-9</button>
+      <button class="toggle-btn active" id="opt-symbols" onclick="toggleOpt('symbols')">符號 !@#</button>
+    </div>
+    <div class="length-row">
+      <span class="length-label">長度</span>
+      <input type="range" id="length-slider" min="8" max="32" value="16"
+        oninput="document.getElementById('length-val').textContent = this.value; regenerate()">
+      <span class="length-value" id="length-val">16</span>
+    </div>
+  </div>
+
+  <div class="passwords-list" id="passwords-list"></div>
+
+  <button class="regen-btn" onclick="regenerate()">重新產生</button>
+
+  <script>
+    const CHARS = {
+      upper:   'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+      lower:   'abcdefghijklmnopqrstuvwxyz',
+      digits:  '0123456789',
+      symbols: '!@#$%^&*()-_=+[]{}|;:,.<>?'
+    };
+
+    const opts = { upper: true, lower: true, digits: true, symbols: true };
+
+    function toggleOpt(key) {
+      const active = Object.values(opts).filter(Boolean).length;
+      if (opts[key] && active === 1) return; // keep at least one
+      opts[key] = !opts[key];
+      document.getElementById('opt-' + key).classList.toggle('active', opts[key]);
+      regenerate();
+    }
+
+    function generatePassword(length) {
+      const pool = Object.entries(CHARS)
+        .filter(([k]) => opts[k])
+        .map(([, v]) => v)
+        .join('');
+
+      const required = Object.entries(CHARS)
+        .filter(([k]) => opts[k])
+        .map(([, v]) => v[Math.floor(Math.random() * v.length)]);
+
+      const arr = new Uint32Array(length);
+      crypto.getRandomValues(arr);
+
+      const rest = Array.from({ length: length - required.length }, (_, i) =>
+        pool[arr[i + required.length] % pool.length]
+      );
+
+      const combined = [...required, ...rest];
+      // Fisher-Yates shuffle using crypto random
+      const shuffleArr = new Uint32Array(combined.length);
+      crypto.getRandomValues(shuffleArr);
+      for (let i = combined.length - 1; i > 0; i--) {
+        const j = shuffleArr[i] % (i + 1);
+        [combined[i], combined[j]] = [combined[j], combined[i]];
+      }
+      return combined.join('');
+    }
+
+    function strengthLevel(pwd) {
+      let score = 0;
+      if (/[A-Z]/.test(pwd)) score++;
+      if (/[a-z]/.test(pwd)) score++;
+      if (/[0-9]/.test(pwd)) score++;
+      if (/[^A-Za-z0-9]/.test(pwd)) score++;
+      if (pwd.length >= 16) score++;
+      if (pwd.length >= 20) score++;
+      return score; // 0-6
+    }
+
+    function renderCard(pwd) {
+      const card = document.createElement('div');
+      card.className = 'password-card';
+
+      const level = strengthLevel(pwd);
+      const dotsHtml = Array.from({ length: 6 }, (_, i) =>
+        `<div class="dot ${i < level ? 'on' + (level >= 5 ? ' high' : '') : ''}"></div>`
+      ).join('');
+
+      card.innerHTML = `
+        <div style="flex:1;min-width:0">
+          <div class="password-text">${pwd}</div>
+          <div class="strength-dots">${dotsHtml}</div>
+        </div>
+        <div class="copy-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+        </div>
+        <div class="copied-badge">已複製 ✓</div>
+      `;
+
+      card.addEventListener('click', () => copyPassword(card, pwd));
+      return card;
+    }
+
+    async function copyPassword(card, pwd) {
+      try {
+        await navigator.clipboard.writeText(pwd);
+      } catch {
+        // fallback for older browsers
+        const ta = document.createElement('textarea');
+        ta.value = pwd;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      card.classList.add('copied');
+      setTimeout(() => card.classList.remove('copied'), 1200);
+    }
+
+    function regenerate() {
+      const length = parseInt(document.getElementById('length-slider').value);
+      const list = document.getElementById('passwords-list');
+      list.innerHTML = '';
+      for (let i = 0; i < 6; i++) {
+        list.appendChild(renderCard(generatePassword(length)));
+      }
+    }
+
+    regenerate();
+  </script>
+</body>
+</html>
